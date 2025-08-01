@@ -1,0 +1,53 @@
+/* 全局Reset与字体平滑 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 定义设计系统中的色彩原子 */
+:root {
+  --canvas-white: #F9F9F7;  /* 主背景色 */
+  --ink-gray: #3D405B;      /* 主文字色 */
+  --accent-sage: #818AA3;    /* 唯一强调色 */
+  --card-white: #FFFFFF;      /* 卡片背景色 */
+  --shadow-color: rgba(61, 64, 91, 0.05); /* 唯一阴影色 */
+}
+
+/* 设置主背景和字体 */
+body {
+  background-color: var(--canvas-white);
+  font-family: 'Inter', sans-serif;
+  color: var(--ink-gray);
+}
+
+/* 定义设计系统中的字体原子 */
+.typography-h1 { /* Lobby Slogan */
+  font-family: 'Inter', sans-serif;
+  font-weight: 700; /* Bold */
+  font-size: 32px;
+}
+.typography-h2 { /* 卡片大标题 */
+  font-family: 'Inter', sans-serif;
+  font-weight: 600; /* SemiBold */
+  font-size: 24px;
+}
+.typography-h3 { /* 卡片小标题 */
+  font-family: 'Inter', sans-serif;
+  font-weight: 500; /* Medium */
+  font-size: 16px;
+}
+.typography-body { /* 正文 */
+  font-family: 'Inter', sans-serif;
+  font-weight: 400; /* Regular */
+  font-size: 14px;
+  line-height: 1.7;
+}
+.typography-caption { /* AI评论 */
+  font-family: 'Source Han Serif CN', '思源宋体', serif; /* 优雅衬线体 */
+  font-weight: 400; /* Regular */
+  font-size: 15px;
+  line-height: 1.8;
+}
