@@ -1,0 +1,389 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+/* === Fontate 设计哲学实现 === */
+/* "寂静的启示" - Claude式温润典雅的设计系统 */
+:root {
+  /* === 色彩系统：画廊级别的克制调色板 === */
+  --canvas-white: #F9F9F7;        /* 画布白：温暖的纸张质感，绝对主背景 */
+  --ink-gray: #3D405B;            /* 墨石灰：主文字色，避免纯黑的尖锐 */
+  --accent-sage: #818AA3;         /* 雅鼠尾草：唯一强调色，用于交互元素 */
+  --card-white: #FFFFFF;          /* 卡片白：内容承载背景 */
+  --shadow-zen: rgba(61, 64, 91, 0.05);  /* 禅意阴影：极其微妙的层次 */
+  --border-whisper: rgba(129, 138, 163, 0.15);  /* 耳语边框：几乎看不见的分割 */
+  --text-muted: rgba(61, 64, 91, 0.6);   /* 静默文字：次要信息色 */
+  --text-quiet: rgba(61, 64, 91, 0.4);   /* 安静文字：最次要信息 */
+  
+  /* === 字体系统：学者气质的排版 === */
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-content: 'Source Serif Pro', 'Noto Serif SC', 'Times New Roman', serif;
+  --font-display: 'Inter', sans-serif;
+  
+  /* === 字体尺寸：克制的尺度系统 === */
+  --text-hero: 32px;              /* 英雄标题：Lobby主标语 */
+  --text-xl: 24px;                /* 超大：卡片主标题 */
+  --text-lg: 20px;                /* 大号：重要标题 */
+  --text-base: 16px;              /* 基础：正文标准 */
+  --text-sm: 14px;                /* 小号：UI文字 */
+  --text-xs: 12px;                /* 极小：辅助信息 */
+  
+  /* === 行高：可读性优先 === */
+  --leading-tight: 1.25;          /* 紧凑：大标题 */
+  --leading-snug: 1.375;          /* 适中：小标题 */
+  --leading-normal: 1.5;          /* 标准：正文 */
+  --leading-relaxed: 1.625;       /* 宽松：长文本 */
+  --leading-loose: 2;             /* 疏松：特殊用途 */
+  
+  /* === 间距系统：8px网格系统 === */
+  --space-unit: 8px;              /* 基础单位：不可违背 */
+  --space-1: 8px;                 /* 1单位 */
+  --space-2: 16px;                /* 2单位 */
+  --space-3: 24px;                /* 3单位 */
+  --space-4: 32px;                /* 4单位 */
+  --space-5: 40px;                /* 5单位 */
+  --space-6: 48px;                /* 6单位 */
+  --space-8: 64px;                /* 8单位 */
+  --space-10: 80px;               /* 10单位 */
+  --space-12: 96px;               /* 12单位 */
+  
+  /* === 动效系统：有意义的过渡 === */
+  --transition-fast: 150ms ease-out;          /* 快速：微交互 */
+  --transition-base: 250ms ease-in-out;       /* 基础：标准过渡 */
+  --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);  /* 缓慢：复杂动画 */
+  --transition-spring: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);  /* 弹性：特殊效果 */
+  
+  /* === 圆角系统：柔和的几何 === */
+  --radius-sm: 6px;               /* 小圆角：按钮 */
+  --radius-md: 8px;               /* 中圆角：卡片内元素 */
+  --radius-lg: 12px;              /* 大圆角：主卡片 */
+  --radius-xl: 16px;              /* 超大圆角：特殊卡片 */
+  
+  /* === 层级系统：Z轴的秩序 === */
+  --z-base: 1;                    /* 基础层 */
+  --z-elevated: 10;               /* 提升层：卡片 */
+  --z-dropdown: 50;               /* 下拉层：菜单 */
+  --z-modal: 100;                 /* 模态层：弹窗 */
+  --z-toast: 200;                 /* 通知层：提示 */
+}
+
+/* === 全局重置：回归本质 === */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -moz-tab-size: 4;
+  tab-size: 4;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  background-color: var(--canvas-white);
+  color: var(--ink-gray);
+  line-height: var(--leading-normal);
+  font-size: var(--text-sm);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* === 重置默认样式 === */
+h1, h2, h3, h4, h5, h6 {
+  margin: 0;
+  font-weight: inherit;
+  font-size: inherit;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* === 核心组件样式：体现设计哲学 === */
+
+/* 幽灵按钮：Fontate的主要交互方式 */
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: 1px solid var(--accent-sage);
+  border-radius: var(--radius-sm);
+  color: var(--accent-sage);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  transition: var(--transition-base);
+  cursor: pointer;
+}
+
+.btn-ghost:hover {
+  background: rgba(129, 138, 163, 0.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px var(--shadow-zen);
+}
+
+.btn-ghost:active {
+  transform: translateY(0);
+}
+
+/* 文字按钮：更轻量的交互 */
+.btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: transparent;
+  border: none;
+  color: var(--accent-sage);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition: var(--transition-fast);
+  cursor: pointer;
+}
+
+.btn-text:hover {
+  color: var(--ink-gray);
+}
+
+/* 卡片：内容的载体 */
+.card {
+  background: var(--card-white);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: 0 1px 3px var(--shadow-zen);
+  border: 1px solid var(--border-whisper);
+  transition: var(--transition-base);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px var(--shadow-zen);
+}
+
+/* 输入框：简洁的数据输入 */
+.input {
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--card-white);
+  border: 1px solid var(--border-whisper);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--ink-gray);
+  transition: var(--transition-fast);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent-sage);
+  box-shadow: 0 0 0 3px rgba(129, 138, 163, 0.1);
+}
+
+/* === 排版系统：信息层级的艺术 === */
+.text-hero {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 300;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+}
+
+.text-xl {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.text-lg {
+  font-family: var(--font-ui);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+}
+
+.text-base {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: var(--leading-normal);
+}
+
+.text-sm {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: var(--leading-normal);
+}
+
+.text-xs {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+}
+
+/* AI评论专用：诗意的衬线字体 */
+.text-commentary {
+  font-family: var(--font-content);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: var(--leading-relaxed);
+  font-style: italic;
+  color: var(--ink-gray);
+}
+
+/* === 语义化颜色类 === */
+.text-primary { color: var(--ink-gray); }
+.text-muted { color: var(--text-muted); }
+.text-quiet { color: var(--text-quiet); }
+.text-accent { color: var(--accent-sage); }
+
+.bg-canvas { background-color: var(--canvas-white); }
+.bg-card { background-color: var(--card-white); }
+
+/* === 布局工具类 === */
+.container {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.stack > * + * {
+  margin-top: var(--space-4);
+}
+
+.stack-sm > * + * {
+  margin-top: var(--space-2);
+}
+
+.stack-lg > * + * {
+  margin-top: var(--space-6);
+}
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* === 动画类：有意义的运动 === */
+.animate-fade-in {
+  animation: fadeIn 400ms ease-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 500ms ease-out;
+}
+
+.animate-scale-in {
+  animation: scaleIn 300ms ease-out;
+}
+
+/* === 动画定义 === */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* === 响应式断点 === */
+@media (max-width: 640px) {
+  .container {
+    padding: 0 var(--space-3);
+  }
+  
+  .text-hero {
+    font-size: 28px;
+  }
+  
+  .text-xl {
+    font-size: var(--text-lg);
+  }
+}
+
+/* === 辅助功能 === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* === 深色模式适配（为未来准备） === */
+@media (prefers-color-scheme: dark) {
+  /* 暂时保持浅色模式，确保设计一致性 */
+}

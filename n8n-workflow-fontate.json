@@ -1,0 +1,229 @@
+{
+  "name": "Fontate Font Analysis Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fontate-analyze",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-fontate",
+      "name": "Webhook - Fontate Analyze",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 图片预处理和验证\nconst { image, options, timestamp, clientId } = $json;\n\n// 验证必要字段\nif (!image || typeof image !== 'string') {\n  throw new Error('Invalid image data');\n}\n\n// 检查图片大小 (base64 约为原文件的 1.33 倍)\nconst maxSizeBytes = 15 * 1024 * 1024; // 15MB\nif (image.length > maxSizeBytes) {\n  throw new Error('Image too large');\n}\n\n// 验证base64格式\nconst base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;\nif (!base64Regex.test(image)) {\n  throw new Error('Invalid base64 format');\n}\n\nconsole.log(`Processing image for client: ${clientId}`);\nconsole.log(`Image size: ${Math.round(image.length / 1024)}KB`);\n\nreturn {\n  processedImage: image,\n  options: options || {},\n  clientId: clientId,\n  startTime: timestamp || Date.now(),\n  processingStep: 'preprocessed'\n};"
+      },
+      "id": "image-preprocessing",
+      "name": "Image Preprocessing",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://vision.googleapis.com/v1/images:annotate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "httpMethod": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "requests",
+              "value": "=[{\n  \"image\": {\n    \"content\": \"{{$node[\"Image Preprocessing\"].json[\"processedImage\"]}}\"\n  },\n  \"features\": [\n    {\n      \"type\": \"TEXT_DETECTION\",\n      \"maxResults\": 50\n    },\n    {\n      \"type\": \"DOCUMENT_TEXT_DETECTION\",\n      \"maxResults\": 10\n    }\n  ]\n}]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "google-vision-ocr",
+      "name": "Google Vision OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 300],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "google-vision-api",
+          "name": "Google Vision API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// 模拟字体识别 (WhatTheFont API 替代)\n// 在实际部署中，这里应该调用真实的字体识别API\n\nconst ocrResults = $node[\"Google Vision OCR\"].json;\nconst clientOptions = $node[\"Image Preprocessing\"].json.options;\n\n// 从OCR结果提取文字\nlet detectedText = '';\nif (ocrResults.responses && ocrResults.responses[0] && ocrResults.responses[0].textAnnotations) {\n  detectedText = ocrResults.responses[0].textAnnotations[0]?.description || '';\n}\n\n// 模拟字体识别结果\n// 在真实环境中，这里会分析文字图像特征并调用字体识别API\nconst mockFontResults = [\n  {\n    name: 'Helvetica Neue',\n    confidence: 87,\n    category: 'Sans-serif',\n    style: 'Regular',\n    tags: ['Modern', 'Clean', 'Geometric', 'Swiss'],\n    foundryUrl: 'https://fonts.adobe.com/fonts/helvetica-neue'\n  },\n  {\n    name: 'Arial',\n    confidence: 82,\n    category: 'Sans-serif', \n    style: 'Regular',\n    tags: ['Neutral', 'Readable', 'Web-safe'],\n    foundryUrl: 'https://fonts.google.com/specimen/Arial'\n  },\n  {\n    name: 'Futura',\n    confidence: 75,\n    category: 'Sans-serif',\n    style: 'Medium',\n    tags: ['Geometric', 'Modern', 'Art-deco'],\n    foundryUrl: 'https://fonts.adobe.com/fonts/futura-pt'\n  }\n];\n\n// 随机选择一个主要结果\nconst primaryResult = mockFontResults[Math.floor(Math.random() * mockFontResults.length)];\nconst alternatives = mockFontResults.filter(f => f.name !== primaryResult.name);\n\nconsole.log(`Font recognition completed. Detected text: ${detectedText.substring(0, 50)}...`);\nconsole.log(`Primary font result: ${primaryResult.name} (${primaryResult.confidence}% confidence)`);\n\nreturn {\n  fontResult: {\n    ...primaryResult,\n    alternatives: alternatives.map(alt => ({\n      name: alt.name,\n      confidence: alt.confidence,\n      similarity: Math.round((alt.confidence / primaryResult.confidence) * 100) / 100\n    }))\n  },\n  detectedText: detectedText,\n  processingStep: 'font_recognized'\n};"
+      },
+      "id": "font-recognition",
+      "name": "Font Recognition",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4",
+        "options": {
+          "temperature": 0.8,
+          "maxTokens": 200
+        },
+        "prompt": "=请以专业设计师的角度，用诗意而富有美感的中文，为以下字体提供美学评论：\n\n字体名称：{{$node[\"Font Recognition\"].json[\"fontResult\"][\"name\"]}}\n字体分类：{{$node[\"Font Recognition\"].json[\"fontResult\"][\"category\"]}}\n字体风格：{{$node[\"Font Recognition\"].json[\"fontResult\"][\"style\"]}}\n字体标签：{{$node[\"Font Recognition\"].json[\"fontResult\"][\"tags\"].join(', ')}}\n\n要求：\n1. 语言优美，富有诗意，体现字体的美学特质\n2. 长度控制在100-150字\n3. 符合Fontate\"寂静的启示\"的设计理念\n4. 避免过于技术性的描述，注重情感和美学体验\n5. 可以使用比喻和意象来描述字体的特点\n\n请直接返回评论内容，无需其他说明："
+      },
+      "id": "openai-commentary",
+      "name": "OpenAI Commentary",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [1120, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-api",
+          "name": "OpenAI API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// 组装最终响应数据\nconst fontResult = $node[\"Font Recognition\"].json.fontResult;\nconst aiResponse = $node[\"OpenAI Commentary\"].json;\nconst startTime = $node[\"Image Preprocessing\"].json.startTime;\nconst clientId = $node[\"Image Preprocessing\"].json.clientId;\n\n// 提取AI评论文本\nlet aiCommentary = '';\nif (aiResponse.choices && aiResponse.choices[0] && aiResponse.choices[0].message) {\n  aiCommentary = aiResponse.choices[0].message.content;\n} else if (aiResponse.text) {\n  aiCommentary = aiResponse.text;\n} else {\n  // 如果AI服务不可用，提供备用评论\n  aiCommentary = `${fontResult.name} 以其独特的设计语言诉说着时代的美学追求。每一个字母都承载着设计师的匠心，在简约与复杂之间找到完美的平衡点，为文字注入了深层的视觉魅力和文化内涵。`;\n}\n\n// 模拟色彩分析结果（如果前端没有提供）\nconst mockColorPalette = {\n  dominant: { hex: '#F9F9F7', rgb: [249, 249, 247] },\n  palette: [\n    { hex: '#F9F9F7', rgb: [249, 249, 247] },\n    { hex: '#3D405B', rgb: [61, 64, 91] },\n    { hex: '#818AA3', rgb: [129, 138, 163] },\n    { hex: '#FFFFFF', rgb: [255, 255, 255] },\n    { hex: '#2C3E50', rgb: [44, 62, 80] }\n  ],\n  temperature: 'neutral',\n  brightness: 'light',\n  suggestions: [\n    '适合简洁现代的设计风格',\n    '可搭配温暖的辅助色彩', \n    '适用于科技和商务场景'\n  ]\n};\n\nconst processingTime = Date.now() - startTime;\n\nconsole.log(`Analysis completed for client: ${clientId}`);\nconsole.log(`Processing time: ${processingTime}ms`);\nconsole.log(`Font identified: ${fontResult.name}`);\n\nreturn {\n  success: true,\n  data: {\n    fontResult: fontResult,\n    colorPalette: mockColorPalette,\n    aiCommentary: aiCommentary.trim(),\n    processingTime: processingTime\n  },\n  metadata: {\n    clientId: clientId,\n    timestamp: Date.now(),\n    version: '1.0.0'\n  }\n};"
+      },
+      "id": "response-assembly",
+      "name": "Response Assembly", 
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$node[\"Response Assembly\"].json}}"
+      },
+      "id": "webhook-response",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1560, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 错误处理和友好的错误响应\nconst error = $json.error || {};\nconst errorMessage = error.message || 'Unknown error occurred';\n\nlet friendlyMessage = '服务暂时不可用，请稍后重试';\nlet errorCode = 'PROCESSING_ERROR';\n\n// 根据错误类型提供友好的错误信息\nif (errorMessage.includes('Invalid image')) {\n  friendlyMessage = '图片格式不正确，请选择有效的图片文件';\n  errorCode = 'INVALID_IMAGE';\n} else if (errorMessage.includes('too large')) {\n  friendlyMessage = '图片文件过大，请选择小于10MB的图片';\n  errorCode = 'IMAGE_TOO_LARGE';\n} else if (errorMessage.includes('timeout')) {\n  friendlyMessage = '处理超时，请重试或选择较小的图片';\n  errorCode = 'TIMEOUT_ERROR';\n} else if (errorMessage.includes('quota') || errorMessage.includes('limit')) {\n  friendlyMessage = '服务暂时达到使用限制，请稍后重试';\n  errorCode = 'QUOTA_EXCEEDED';\n}\n\nconsole.error(`Workflow error: ${errorMessage}`);\n\nreturn {\n  success: false,\n  error: friendlyMessage,\n  errorCode: errorCode,\n  timestamp: Date.now(),\n  debug: process.env.NODE_ENV === 'development' ? errorMessage : undefined\n};"
+      },
+      "id": "error-handler",
+      "name": "Error Handler",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [1120, 500]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$node[\"Error Handler\"].json}}",
+        "responseCode": "=500"
+      },
+      "id": "error-response", 
+      "name": "Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1340, 500]
+    }
+  ],
+  "connections": {
+    "Webhook - Fontate Analyze": {
+      "main": [
+        [
+          {
+            "node": "Image Preprocessing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Preprocessing": {
+      "main": [
+        [
+          {
+            "node": "Google Vision OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Vision OCR": {
+      "main": [
+        [
+          {
+            "node": "Font Recognition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Font Recognition": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Commentary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Commentary": {
+      "main": [
+        [
+          {
+            "node": "Response Assembly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response Assembly": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Handler": {
+      "main": [
+        [
+          {
+            "node": "Error Response", 
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "saveManualExecutions": true,
+    "errorWorkflow": "error-handler"
+  },
+  "staticData": null,
+  "tags": ["fontate", "font-analysis", "ai", "ocr"],
+  "triggerCount": 1,
+  "updatedAt": "2024-01-01T00:00:00.000Z",
+  "versionId": "1.0.0"
+}
